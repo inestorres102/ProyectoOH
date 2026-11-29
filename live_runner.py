@@ -652,6 +652,7 @@ def run_gifm(args, out_dir: Path):
     import pandas as pd
     from ortools.sat.python import cp_model
     import modelo_base as gifm_mb
+    from metaheuristica.evaluacion import calcular_coste
     from metaheuristica.recocido_simulado import ejecutar_recocido_simulado
     from visualizador import exportar_horario_png
 
@@ -665,70 +666,110 @@ def run_gifm(args, out_dir: Path):
     df_bloques = gifm_mb.dividir_en_bloques(df_filtrado)
     horas_por_dia = gifm_mb.HORAS_POR_DIA_NORMAL
 
-    t0 = time.time()
-    solver, estado, start_vars, end_vars, aula_asignada = gifm_mb.resolver_modelo(df_bloques, df_aulas, horas_por_dia)
-    if estado not in (cp_model.OPTIMAL, cp_model.FEASIBLE) and (args.curso, args.cuatrimestre) == gifm_mb.HORARIO_AMPLIABLE:
-        horas_por_dia = gifm_mb.HORAS_POR_DIA_AMPLIADO
-        solver, estado, start_vars, end_vars, aula_asignada = gifm_mb.resolver_modelo(df_bloques, df_aulas, horas_por_dia)
-    if estado not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        raise RuntimeError("CP-SAT no encontró solución factible para GIFM con las aulas seleccionadas.")
-    t_cp = time.time() - t0
-
-    resultados = []
-    for i, fila in df_bloques.iterrows():
-        slot = solver.Value(start_vars[i])
-        dur = int(fila["duracion_horas"])
-        aula = gifm_mb.obtener_aula_asignada(solver, aula_asignada, i)
-        semanas = fila.get("semanas_activas", "")
-        if pd.isna(semanas):
-            semanas = ""
-        resultados.append({
-            "Slot": slot, "Sesion": fila["id_bloque"], "Sesion_original": fila["id_sesion"],
-            "Asignatura": fila["asignatura"], "Tipo": fila["tipo"], "Grupo": fila["grupo"],
-            "Dia": gifm_mb.obtener_dia(slot, horas_por_dia),
-            "Hora": gifm_mb.obtener_hora(slot, dur, horas_por_dia),
-            "Duracion": f"{dur}h", "Duracion_horas": dur, "Aula": aula,
-            "Profesor": fila["profesor"], "Semanas_activas": str(semanas),
-        })
-    df_cp = pd.DataFrame(resultados).sort_values(by=["Slot", "Asignatura"]).reset_index(drop=True)
-
+    t_cp = 0.0
+    df_cp = None
     png_cp = out_dir / "horario_cp.png"
-    exportar_horario_png(df_cp, ruta_salida=str(png_cp), abrir_al_terminar=False, titulo=f"SIMULACIÓN EN VIVO (CP-SAT) — {args.curso}º GIFM ({args.cuatrimestre}º C)", horas_por_dia=horas_por_dia)
+    coste_cp = 0.0
 
-    if args.metodo == "CP-SAT" and not args.modo_carrera:
-        csv_path = out_dir / "horario_live.csv"
-        df_cp.to_csv(csv_path, index=False, encoding="utf-8-sig")
-        return {
-            "titulacion": "GIFM", "metodo": "CP-SAT", "curso": args.curso, "cuatrimestre": args.cuatrimestre,
-            "sesiones": int(len(df_cp)), "tiempo_s": round(float(t_cp), 3),
-            "energia": float(solver.ObjectiveValue()), "violaciones_duras": 0,
-            "coste_blando": float(solver.ObjectiveValue()), "factible": True,
-            "png_principal": str(png_cp), "csv_principal": str(csv_path), "historial": [], "snapshots": [],
-        }
+    if args.metodo == "CP-SAT" or args.modo_carrera:
+        t0 = time.time()
+        solver, estado, start_vars, end_vars, aula_asignada = gifm_mb.resolver_modelo(df_bloques, df_aulas, horas_por_dia)
+        if estado not in (cp_model.OPTIMAL, cp_model.FEASIBLE) and (args.curso, args.cuatrimestre) == gifm_mb.HORARIO_AMPLIABLE:
+            horas_por_dia = gifm_mb.HORAS_POR_DIA_AMPLIADO
+            solver, estado, start_vars, end_vars, aula_asignada = gifm_mb.resolver_modelo(df_bloques, df_aulas, horas_por_dia)
+        if estado not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            raise RuntimeError("CP-SAT no encontró solución factible para GIFM con las aulas seleccionadas.")
+        t_cp = time.time() - t0
+
+        resultados = []
+        for i, fila in df_bloques.iterrows():
+            slot = solver.Value(start_vars[i])
+            dur = int(fila["duracion_horas"])
+            aula = gifm_mb.obtener_aula_asignada(solver, aula_asignada, i)
+            semanas = fila.get("semanas_activas", "")
+            if pd.isna(semanas):
+                semanas = ""
+            resultados.append({
+                "Slot": slot, "Sesion": fila["id_bloque"], "Sesion_original": fila["id_sesion"],
+                "Asignatura": fila["asignatura"], "Tipo": fila["tipo"], "Grupo": fila["grupo"],
+                "Dia": gifm_mb.obtener_dia(slot, horas_por_dia),
+                "Hora": gifm_mb.obtener_hora(slot, dur, horas_por_dia),
+                "Duracion": f"{dur}h", "Duracion_horas": dur, "Aula": aula,
+                "Profesor": fila["profesor"], "Semanas_activas": str(semanas),
+            })
+        df_cp = pd.DataFrame(resultados).sort_values(by=["Slot", "Asignatura"]).reset_index(drop=True)
+        coste_cp = float(calcular_coste(df_cp, horas_por_dia))
+
+        exportar_horario_png(df_cp, ruta_salida=str(png_cp), abrir_al_terminar=False, titulo=f"SIMULACIÓN EN VIVO (CP-SAT) — {args.curso}º GIFM ({args.cuatrimestre}º C)", horas_por_dia=horas_por_dia)
+
+        if args.metodo == "CP-SAT" and not args.modo_carrera:
+            csv_path = out_dir / "horario_live.csv"
+            df_cp.to_csv(csv_path, index=False, encoding="utf-8-sig")
+            return {
+                "titulacion": "GIFM", "metodo": "CP-SAT", "curso": args.curso, "cuatrimestre": args.cuatrimestre,
+                "sesiones": int(len(df_cp)), "tiempo_s": round(float(t_cp), 3),
+                "energia": coste_cp, "violaciones_duras": 0,
+                "coste_blando": coste_cp, "factible": True,
+                "png_principal": str(png_cp), "csv_principal": str(csv_path), "historial": [], "snapshots": [],
+            }
+
+    horas_sa = gifm_mb.HORAS_POR_DIA_NORMAL
+    es_ampliable = (args.curso, args.cuatrimestre) == gifm_mb.HORARIO_AMPLIABLE
+    try:
+        df_inicial_sa = gifm_mb.generar_solucion_inicial_aleatoria(
+            df_bloques=df_bloques,
+            df_aulas=df_aulas,
+            horas_por_dia=horas_sa,
+            semilla=args.semilla,
+            max_reinicios=3 if es_ampliable else gifm_mb.MAX_REINICIOS_INICIAL,
+        )
+    except Exception:
+        if es_ampliable:
+            horas_sa = gifm_mb.HORAS_POR_DIA_AMPLIADO
+            df_inicial_sa = gifm_mb.generar_solucion_inicial_aleatoria(
+                df_bloques=df_bloques,
+                df_aulas=df_aulas,
+                horas_por_dia=horas_sa,
+                semilla=args.semilla,
+                max_reinicios=gifm_mb.MAX_REINICIOS_INICIAL,
+            )
+        else:
+            raise
 
     res_sa = ejecutar_recocido_simulado(
-        df_inicial=df_cp,
-        horas_por_dia=horas_por_dia,
+        df_inicial=df_inicial_sa,
+        horas_por_dia=horas_sa,
         temperatura_inicial=args.t_inicial,
         temperatura_final=0.01,
         factor_enfriamiento=args.alpha,
         iteraciones_maximas=args.max_iter,
         semilla=args.semilla,
         mostrar_progreso=False,
+        df_aulas=df_aulas,
     )
     df_sa = res_sa["horario"].copy()
-    df_sa["Dia"] = df_sa["Slot"].apply(lambda s: gifm_mb.obtener_dia(s, horas_por_dia))
-    df_sa["Hora"] = df_sa.apply(lambda f: gifm_mb.obtener_hora(f["Slot"], f["Duracion_horas"], horas_por_dia), axis=1)
+    df_sa["Dia"] = df_sa["Slot"].apply(lambda s: gifm_mb.obtener_dia(s, horas_sa))
+    df_sa["Hora"] = df_sa.apply(lambda f: gifm_mb.obtener_hora(f["Slot"], f["Duracion_horas"], horas_sa), axis=1)
     df_sa = df_sa.sort_values(by=["Slot", "Asignatura"]).reset_index(drop=True)
 
     png_sa = out_dir / "horario_sa.png"
-    exportar_horario_png(df_sa, ruta_salida=str(png_sa), abrir_al_terminar=False, titulo=f"SIMULACIÓN EN VIVO (SA HÍBRIDO) — {args.curso}º GIFM ({args.cuatrimestre}º C)", horas_por_dia=horas_por_dia)
+    exportar_horario_png(df_sa, ruta_salida=str(png_sa), abrir_al_terminar=False, titulo=f"SIMULACIÓN EN VIVO (SA) — {args.curso}º GIFM ({args.cuatrimestre}º C)", horas_por_dia=horas_sa)
     csv_path = out_dir / "horario_live.csv"
     df_sa.to_csv(csv_path, index=False, encoding="utf-8-sig")
 
+    historial = [
+        {
+            "iteracion": int(h["iteracion"]),
+            "energia_actual": float(h["coste_actual"]),
+            "mejor_energia": float(h["mejor_coste"]),
+            "temperatura": round(float(h["temperatura"]), 4),
+        }
+        for h in res_sa.get("historial", [])
+    ]
+
     summary = {
         "titulacion": "GIFM",
-        "metodo": "Carrera (CP-SAT vs SA Híbrido)" if args.modo_carrera else "Recocido Simulado (Híbrido CP-SAT -> SA)",
+        "metodo": "Carrera (CP-SAT vs SA)" if args.modo_carrera else "Recocido Simulado (Independiente)",
         "curso": args.curso, "cuatrimestre": args.cuatrimestre,
         "sesiones": int(len(df_sa)),
         "tiempo_s": round(float(t_cp + res_sa["tiempo"]), 3),
@@ -737,15 +778,15 @@ def run_gifm(args, out_dir: Path):
         "coste_blando": float(res_sa["mejor_coste"]),
         "factible": bool(res_sa["valido"]),
         "png_principal": str(png_sa),
-        "png_comparativa_cp": str(png_cp),
         "csv_principal": str(csv_path),
-        "historial": [],
+        "historial": historial,
         "snapshots": [],
     }
     if args.modo_carrera:
+        summary["png_comparativa_cp"] = str(png_cp)
         summary["carrera"] = [
-            {"Metodo": "OR-Tools CP-SAT (Exacto)", "Tiempo_s": round(t_cp, 3), "Violaciones_Duras": 0, "Coste_Blando": float(res_sa["coste_inicial"]), "Energia": float(res_sa["coste_inicial"]), "Factible": True},
-            {"Metodo": "Recocido Simulado (Híbrido)", "Tiempo_s": round(float(res_sa["tiempo"]), 3), "Violaciones_Duras": 0 if res_sa["valido"] else 1, "Coste_Blando": float(res_sa["mejor_coste"]), "Energia": float(res_sa["mejor_coste"]), "Factible": bool(res_sa["valido"])},
+            {"Metodo": "OR-Tools CP-SAT (Exacto)", "Tiempo_s": round(t_cp, 3), "Violaciones_Duras": 0, "Coste_Blando": coste_cp, "Energia": coste_cp, "Factible": True},
+            {"Metodo": "Recocido Simulado (Independiente)", "Tiempo_s": round(float(res_sa["tiempo"]), 3), "Violaciones_Duras": 0 if res_sa["valido"] else 1, "Coste_Blando": float(res_sa["mejor_coste"]), "Energia": float(res_sa["mejor_coste"]), "Factible": bool(res_sa["valido"])},
         ]
     return summary
 

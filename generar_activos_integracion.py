@@ -304,34 +304,46 @@ def _worker_gifm(out_csv: Path):
     df_clases, df_aulas = gifm_mb.cargar_datos()
     registros = []
 
+    def _append_gifm_csv(csv_path: Path, metodo_label: str, curso: int, cuatri: int):
+        df_csv = pd.read_csv(csv_path, encoding="utf-8-sig")
+        for _, r in df_csv.iterrows():
+            sem_val = r.get("Semanas_activas", "1-15")
+            if pd.isna(sem_val) or not str(sem_val).strip():
+                sem_val = "1-15"
+            registros.append({
+                "Titulacion": "GIFM",
+                "Metodo": metodo_label,
+                "Curso": int(curso),
+                "Cuatrimestre": int(cuatri),
+                "GrupoPrincipal": 1,
+                "Sesion": str(r["Sesion"]),
+                "Asignatura": str(r["Asignatura"]),
+                "Modalidad": _normalizar_modalidad(r["Tipo"]),
+                "TipoOriginal": str(r["Tipo"]),
+                "Grupo": str(r["Grupo"]),
+                "Dia": str(r["Dia"]),
+                "Hora": str(r["Hora"]),
+                "Slot": int(r["Slot"]),
+                "DuracionHoras": int(r["Duracion_horas"]),
+                "Aula": str(r["Aula"]),
+                "Profesor": str(r["Profesor"]),
+                "Semanas": str(sem_val),
+            })
+
     for curso in [1, 2, 3, 4]:
         for cuatri in [1, 2]:
             # --- SA ya resuelto y guardado en GIFM/resultados/horario_*_recocido.csv ---
             p_sa_csv = REPO_ROOT / "GIFM" / "resultados" / f"horario_{curso}GIFM_{cuatri}cuatri_recocido.csv"
             if p_sa_csv.exists():
-                df_sa = pd.read_csv(p_sa_csv, encoding="utf-8-sig")
-                for _, r in df_sa.iterrows():
-                    registros.append({
-                        "Titulacion": "GIFM",
-                        "Metodo": "Recocido Simulado",
-                        "Curso": int(curso),
-                        "Cuatrimestre": int(cuatri),
-                        "GrupoPrincipal": 1,
-                        "Sesion": str(r["Sesion"]),
-                        "Asignatura": str(r["Asignatura"]),
-                        "Modalidad": _normalizar_modalidad(r["Tipo"]),
-                        "TipoOriginal": str(r["Tipo"]),
-                        "Grupo": str(r["Grupo"]),
-                        "Dia": str(r["Dia"]),
-                        "Hora": str(r["Hora"]),
-                        "Slot": int(r["Slot"]),
-                        "DuracionHoras": int(r["Duracion_horas"]),
-                        "Aula": str(r["Aula"]),
-                        "Profesor": str(r["Profesor"]),
-                        "Semanas": str(r.get("Semanas_activas", "1-15")),
-                    })
+                _append_gifm_csv(p_sa_csv, "Recocido Simulado", curso, cuatri)
 
-            # --- CP-SAT ---
+            # --- CP-SAT (usar CSV guardado si existe para coincidir 100% con los PNGs oficiales) ---
+            p_cp_csv = REPO_ROOT / "GIFM" / "resultados" / f"horario_{curso}GIFM_{cuatri}cuatri.csv"
+            if p_cp_csv.exists():
+                _append_gifm_csv(p_cp_csv, "CP-SAT", curso, cuatri)
+                print(f"[GIFM] {curso}º C{cuatri} completado (desde CSV)")
+                continue
+
             df_f = df_clases[(df_clases["curso"] == curso) & (df_clases["cuatrimestre"] == cuatri)].copy().reset_index(drop=True)
             df_b = gifm_mb.dividir_en_bloques(df_f)
             hpd = gifm_mb.HORAS_POR_DIA_NORMAL

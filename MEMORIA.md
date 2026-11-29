@@ -102,8 +102,8 @@ Cada titulación adapta los detalles según sus propias normas docentes:
 | :--- | :--- | :--- | :--- |
 | **Cómo se resuelve** | Por curso, semestre y turno (Mañana G1+G2 juntos; Tarde G3 aparte) | Los **4 cursos a la vez** por cuatrimestre compartiendo aulas | Por curso y cuatrimestre, dividiendo antes asignaturas largas en bloques |
 | **Huecos entre clases** | Restricción blanda penalizada ($w_{\text{huecos}} = 15$ en SA; minimizado en CP-SAT) | **Restricción dura obligatoria** (`0` huecos para todos los subgrupos `41–44`) | Se busca compactar el día y repartir bien los bloques |
-| **Viernes última hora** | Penalizado ($w_{\text{viernes}} = 10$) | Penalizado (`+10` pts en franjas `12:30–14:30`) | Penalizado en las últimas horas del viernes |
-| **Aula preferida** | Sin aula fija (se elige cualquiera compatible por capacidad) | Preferencia por el aula `A2-5` para teoría (`+25` pts si sale de ella) | Preferencia por el aula `A3-1` para teoría |
+| **Viernes última hora** | Penalizado ($w_{\text{viernes}} = 10$) | Penalizado (`+10` pts en franjas `12:30–14:30`) | Penalizado en las dos últimas horas del viernes (`+10` pts) |
+| **Aula preferida** | Sin aula fija (se elige cualquiera compatible por capacidad) | Preferencia por el aula `A2-5` para teoría (`+25` pts si sale de ella) | Preferencia por el aula `A3-1` para teoría (`+2` pts si sale de ella) |
 | **Reglas especiales** | Turno de tarde (14:30–20:30) para G3 en 1º; jerarquía de subgrupos; lab `LF-4` | Teorías de 1º en días distintos; máx. 4 h/día en 1º; **jueves y viernes libres en 3º S2** (prácticas) | Semanas activas parciales (`1-8`, `9-15`, etc.); **jornada ampliada 08:30–16:30 en 3º C2** |
 
 ---
@@ -124,7 +124,7 @@ Algoritmo: Recocido Simulado para Horarios
 Entrada: sesiones, aulas, T_inicial, T_final, alpha, max_iter
 Salida: mejor horario encontrado y su coste
 
-1. horario <- generar horario inicial (aleatorio en GII/GCID; desde CP-SAT en GIFM)
+1. horario <- generar horario inicial aleatorio (desde cero)
 2. coste <- evaluar(horario)          // choques duros * peso_alto + penalizaciones blandas
 3. mejor_horario <- horario ; mejor_coste <- coste
 4. T <- T_inicial
@@ -143,7 +143,7 @@ Salida: mejor horario encontrado y su coste
 * **Configuración por titulación:**
   * **GII (`GII/src/metaheuristica_sa.py`):** parte de una solución aleatoria; en cada paso elige entre mover una sesión a otra hora/aula (75 %) o intercambiar las horas de dos sesiones (25 %); $T_0 = 120$, $T_f = 0{,}01$, $\alpha = 0{,}985$, con $140$–$150$ iteraciones por temperatura ($\approx 24.300$ evaluaciones en total).
   * **GCID (`GCID/src/metaheuristica.py`):** resuelve los **4 cursos del cuatrimestre juntos** partiendo de una solución aleatoria; combina mover una clase de hora (45 %), cambiar solo su aula (35 %) e intercambiar horas entre dos clases (20 %); $60.000$ iteraciones con $T_0 = 5.000 \to T_f = 0{,}1$ y penalizaciones escalonadas ($10.000$ por choque duro, $2.000$ por hueco, $10$/$25$ por viernes/aula).
-  * **GIFM (`GIFM/src/metaheuristica/`):** enfoque **híbrido (CP-SAT → Recocido Simulado)** dividido en tres módulos (`evaluacion.py`, `movimientos.py` y `recocido_simulado.py`); parte de la solución ya válida de CP-SAT y explora $1.000$ movimientos vecinos válidos ($T_0 = 10$, $T_f = 0{,}01$, $\alpha = 0{,}995$) para comprobar si puede mejorar todavía más el coste.
+  * **GIFM (`GIFM/src/metaheuristica/`):** dividido en tres módulos (`evaluacion.py`, `movimientos.py` y `recocido_simulado.py`); parte de su **propia solución inicial aleatoria válida** (construida de forma independiente sin usar CP-SAT) y realiza $1.000$ iteraciones ($T_0 = 10$, $T_f = 0{,}01$, $\alpha = 0{,}995$) combinando mover bloque, intercambiar dos bloques y cambiar aula (`df_aulas`).
 * **Coste computacional:** en cada iteración la función de evaluación recorre las $|S|$ sesiones para comprobar choques y contar huecos (coste lineal $O(|S|)$ por iteración, es decir, $O(\text{iter} \cdot |S|)$ en total). Al guardar las compatibilidades en diccionarios y conjuntos de Python en lugar de leer tablas de `pandas` dentro del bucle, el algoritmo consigue evaluar miles de horarios por segundo.
 
 ---
@@ -208,9 +208,9 @@ Para entender los resultados de un vistazo, la siguiente tabla resume cómo rind
 | **GII — Clases que caen en viernes** *(todo el grado)* | — | 52 clases | **16 clases (-69 %)** | **Recocido Simulado** |
 | **GCID — 0 horas libres (huecos)** *(4 cursos)* | — | **100 %** (`0` huecos) | **100 %** (`0` huecos) | Empate (`100 %`) |
 | **GCID — Teorías en su aula fija (`A2-5`)** | — | **92 %** (`44 / 48`) | 75 % (`36 / 48`) | **CP-SAT** |
-| **GIFM — Teorías en su aula fija (`A3-1`)** | — | **100 %** (`75 / 75`) | **100 %** (`75 / 75`) | Empate (`100 %`) |
-| **GIFM — Horarios sin viernes a última hora** | — | **7 / 8** (`88 %`) | **7 / 8** (`88 %`) | Empate |
-| **Velocidad** *(tiempo en generar horario)* | < 1 s *(no válido)* | **1,4 – 10,8 s** | **2,2 – 11,1 s** *(GIFM: 2–30 s)* | **CP-SAT** |
+| **GIFM — Teorías en su aula fija (`A3-1`)** | — | **100 %** (`75 / 75`) | 77 % (`58 / 75`) | **CP-SAT** |
+| **GIFM — Horarios sin viernes a última hora** | — | **8 / 8** (`100 %`) | **7 / 8** (`88 %`) | **CP-SAT** |
+| **Velocidad** *(tiempo en generar horario)* | < 1 s *(no válido)* | **0,1 – 10,8 s** | **2,2 – 11,1 s** *(GIFM: 2,8–23,5 s)* | **CP-SAT** |
 
 A continuación se detalla el resultado real de cada titulación.
 
@@ -247,27 +247,27 @@ Resultados recogidos en `GCID/README.md` y medidos sobre los horarios generados 
 
 * **En resumen:** los dos métodos garantizan **0 choques y 0 horas muertas** en los 4 cursos. CP-SAT gana aquí porque mete más clases de teoría en el aula `A2-5` (**92 %** en total frente al **75 %** del Recocido Simulado) y tarda algo menos.
 
-### 9.3. GIFM — Evaluación de los 8 horarios (CP-SAT + Recocido Simulado)
-Resultados sacados de los 8 ficheros `GIFM/resultados/estadisticas_recocido_*.csv` y los horarios generados. En GIFM, el Recocido Simulado parte del horario válido de CP-SAT y realiza 1.000 pruebas de mejora comprobando que no queden choques, que todas las teorías usen su aula habitual **`A3-1`** (`+5` pts si sale fuera) y que ninguna clase caiga en las **dos últimas horas del viernes** (`+10` pts).
+### 9.3. GIFM — Evaluación de los 8 horarios (CP-SAT vs. Recocido Simulado Independiente)
+Resultados sacados de `GIFM/resultados/comparacion_algoritmos.csv`, los 8 ficheros `GIFM/resultados/estadisticas_recocido_*.csv` y los horarios generados. En GIFM, ambos algoritmos parten por separado: **CP-SAT** resuelve cada instancia en `0,07–1,32 s` con coste `0` en las 8 instancias, mientras que el **Recocido Simulado** construye su propia solución inicial aleatoria válida (`8–42` pts) y la optimiza durante `1.000` iteraciones evitando las **dos últimas horas del viernes** (`+10` pts) y priorizando el aula **`A3-1`** en teoría (`+2` pts si sale fuera).
 
-| Curso y Cuatrimestre | Clases | ¿Sin choques? | Teorías en su aula (`A3-1`) | Viernes última hora | Tiempo SA | Resultado |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **1º GIFM – 1er Cuatri** | 11 | Sí (`0`) | 9 / 9 (**100 %**) | **0 clases** | 5,6 s | **Perfecto** (`0` pts) |
-| **1º GIFM – 2º Cuatri** | 11 | Sí (`0`) | 7 / 7 (**100 %**) | **0 clases** | 5,7 s | **Perfecto** (`0` pts) |
-| **2º GIFM – 1er Cuatri** | 12 | Sí (`0`) | 8 / 8 (**100 %**) | **0 clases** | 7,1 s | **Perfecto** (`0` pts) |
-| **2º GIFM – 2º Cuatri** | 20 | Sí (`0`) | 10 / 10 (**100 %**) | **0 clases** | 15,1 s | **Perfecto** (`0` pts) |
-| **3º GIFM – 1er Cuatri** | 19 | Sí (`0`) | 12 / 12 (**100 %**) | **0 clases** | 7,4 s | **Perfecto** (`0` pts) |
-| **3º GIFM – 2º Cuatri** *(hasta 16:30)* | 31 | Sí (`0`) | 14 / 14 (**100 %**) | **1 clase** *(de 31)* | 30,3 s | **Casi perfecto** (`10` pts) |
-| **4º GIFM – 1er Cuatri** | 19 | Sí (`0`) | 11 / 11 (**100 %**) | **0 clases** | 5,8 s | **Perfecto** (`0` pts) |
-| **4º GIFM – 2º Cuatri** | 8 | Sí (`0`) | 4 / 4 (**100 %**) | **0 clases** | 2,3 s | **Perfecto** (`0` pts) |
+| Curso y Cuatrimestre | Clases | ¿Sin choques? | CP-SAT (Coste / A3-1) | SA: Teorías en `A3-1` | SA: Viernes última hora | Coste SA (Ini → Fin) | Tiempo SA |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1º GIFM – 1er Cuatri** | 11 | Sí (`0`) | `0` pts (`9 / 9`) | 8 / 9 (`89 %`) | **0 clases** | 26 → **2** | 4,8 s |
+| **1º GIFM – 2º Cuatri** | 11 | Sí (`0`) | `0` pts (`7 / 7`) | 6 / 7 (`86 %`) | **0 clases** | 14 → **2** | 5,0 s |
+| **2º GIFM – 1er Cuatri** | 12 | Sí (`0`) | `0` pts (`8 / 8`) | 6 / 8 (`75 %`) | **0 clases** | 14 → **4** | 5,4 s |
+| **2º GIFM – 2º Cuatri** | 20 | Sí (`0`) | `0` pts (`10 / 10`) | 8 / 10 (`80 %`) | **0 clases** | 28 → **4** | 11,5 s |
+| **3º GIFM – 1er Cuatri** | 19 | Sí (`0`) | `0` pts (`12 / 12`) | 7 / 12 (`58 %`) | **0 clases** | 42 → **10** | 6,7 s |
+| **3º GIFM – 2º Cuatri** *(hasta 16:30)* | 31 | Sí (`0`) | `0` pts (`14 / 14`) | 10 / 14 (`71 %`) | 1 clase *(de 31)* | 42 → **18** | 23,5 s |
+| **4º GIFM – 1er Cuatri** | 19 | Sí (`0`) | `0` pts (`11 / 11`) | 9 / 11 (`82 %`) | **0 clases** | 40 → **4** | 5,6 s |
+| **4º GIFM – 2º Cuatri** | 8 | Sí (`0`) | `0` pts (`4 / 4`) | **4 / 4 (`100 %`)** | **0 clases** | 8 → **0** | 2,8 s |
 
-* **En resumen:** los 8 horarios salen **100 % sin choques** y el **100 % de las teorías (75 de 75)** se imparten en su aula `A3-1`. En 7 de los 8 horarios el resultado es **perfecto (`0` fallos)** y el Recocido Simulado confirma en sus 1.000 iteraciones que no se puede mejorar más; solo en **3º C2** (el más saturado, con 31 clases) queda 1 sola clase al final del viernes.
+* **En resumen:** los **16 horarios** (8 de CP-SAT y 8 de SA) salen **100 % sin choques**. **CP-SAT** logra el óptimo perfecto (`0` pts, `75/75` teorías en `A3-1` y `0` clases al final del viernes en los 8 casos). El **Recocido Simulado independiente** genera horarios distintos a CP-SAT y reduce el coste en las 8 instancias (`58/75` = `77,3 %` de teorías en `A3-1` y `7/8` = `87,5 %` sin clases al final del viernes, llegando a `0` perfecto en 4º C2).
 
 ### 9.4. Comparación con los horarios oficiales publicados (2026–2027)
 En la aplicación web (`app.py`) se pueden ver cara a cara nuestros **24 horarios generados** frente a los **3 PDFs oficiales** de la EII. Comparándolos se aprecian mejoras directas:
 * **1º GCID (1er Semestre):** en el horario oficial (`V6`), el subgrupo `43` tiene **1 hora libre** el miércoles (`11:30–12:30`) y el subgrupo `44` tiene **2 horas libres** el viernes (`10:30–12:30`) seguidas de laboratorio de `IC1` a última hora (`12:30–14:30`). Nuestras soluciones eliminan **todos los huecos** (0 horas libres para los subgrupos `41–44`) y evitan esa última franja del viernes.
 * **1º GII (1er Semestre, Grupo 1):** el Recocido Simulado propio logra **0 huecos** y deja el **viernes totalmente libre**, frente al horario oficial que reparte prácticas hasta el viernes.
-* **Últimas horas del viernes en toda la Escuela:** de los 645 bloques semanales de las 3 titulaciones, solo **3 bloques en CP-SAT** y **4 en SA** (`< 0,7 %`) caen en las últimas horas del viernes.
+* **Últimas horas del viernes en toda la Escuela:** de los 645 bloques semanales de las 3 titulaciones, solo **2 bloques en CP-SAT** (`0,3 %`) y **4 en SA** (`0,6 %`) empiezan en las dos últimas horas del viernes.
 
 ### 9.5. Visualización interactiva (`app.py`)
 Para cubrir todos los requisitos de visualización de la propuesta D1 e ir un paso más allá, construimos un cuadro de mandos en **Streamlit** (`python -m streamlit run app.py`, con **Modo Presentación** para proyectar en clase):
@@ -280,11 +280,11 @@ Para cubrir todos los requisitos de visualización de la propuesta D1 e ir un pa
 ## 10. Discusión y Limitaciones
 
 1. **¿Qué método funciona mejor y cuándo?**
-   * **OR-Tools CP-SAT** funciona mejor cuando todas las reglas son obligatorias y el objetivo es sencillo de expresar (como en GCID, donde encuentra el óptimo exacto de los 4 cursos en menos de 11 s, o en GIFM, donde sirve de punto de partida inmediato).
+   * **OR-Tools CP-SAT** funciona mejor cuando todas las reglas son obligatorias y el objetivo es sencillo de expresar (como en GCID, donde encuentra el óptimo exacto de los 4 cursos en menos de 11 s, o en GIFM, donde alcanza coste `0` en los 8 horarios en menos de 1,4 s).
    * **Recocido Simulado (propio)** brilla cuando queremos optimizar criterios más difíciles de formular para un solver exacto (como minimizar los huecos diarios de cada subgrupo en GII, donde reduce el coste entre un 56 % y un 100 % frente a CP-SAT) y además permite cambiar o añadir penalizaciones de forma muy sencilla.
 2. **Limitación principal — Resolución separada por titulación:**
    * Al resolverse `GII/`, `GCID/` y `GIFM/` por separado, cada carrera garantiza **0 conflictos internos**, pero **no se coordinan entre sí las aulas ni los profesores que dan clase en más de un grado**.
-   * Nuestra auditoría automática en `app.py` mide exactamente este impacto: hay **7 profesores compartidos** en el 1er cuatrimestre (por ejemplo, *Carmelo Rubén García Rodríguez*, *Cayetano Guerra Artal*, *Javier Sánchez Pérez*, *José Carlos Ruiz Luque* y *José Juan Hernández Cabrera*) y **2 profesores compartidos** en el 2º cuatrimestre. Al no resolver las tres carreras juntas, en el 1er cuatrimestre aparecen **84 solapes de aula** y **14 de profesor** entre grados distintos en CP-SAT (81 y 11 en SA), y en el 2º cuatrimestre **54 de aula** y **3 de profesor** (66 y 7 en SA).
+   * Nuestra auditoría automática en `app.py` mide exactamente este impacto: hay **7 profesores compartidos** en el 1er cuatrimestre (por ejemplo, *Carmelo Rubén García Rodríguez*, *Cayetano Guerra Artal*, *Javier Sánchez Pérez*, *José Carlos Ruiz Luque* y *José Juan Hernández Cabrera*) y **2 profesores compartidos** en el 2º cuatrimestre. Al no resolver las tres carreras juntas, en el 1er cuatrimestre aparecen **80 solapes de aula** y **14 de profesor** entre grados distintos en CP-SAT (`86` y `11` en SA), y en el 2º cuatrimestre **58 de aula** y **3 de profesor** (`53` y `7` en SA).
 3. **Otras limitaciones:**
    * **Tipo genérico del laboratorio `LF-4`:** en `aulas.csv` aparece etiquetado simplemente como `Laboratorio`, por lo que algunas prácticas de informática de 1º pueden asignarse ahí. Crear un tipo aparte (`Laboratorio_Fisica`) resolvería ese detalle.
    * **Diferencias en la experimentación entre titulaciones:** en GII se ejecutó una prueba formal con 5 semillas y búsqueda aleatoria, mientras que en GCID y GIFM se evaluó con una sola semilla fija (`semilla = 42`).

@@ -96,7 +96,7 @@ TITULACIONES_INFO = {
         "corto": "GIFM",
         "autor": "María",
         "color": "#B45309",
-        "estrategia": "Pipeline híbrido: solución factible CP-SAT refinada mediante Recocido Simulado",
+        "estrategia": "CP-SAT exacto y Recocido Simulado independiente desde solución aleatoria válida",
         "particularidades": (
             "Desglose en bloques horarios con semanas activas (p. ej. 1-15 o parciales), "
             "aula preferida A3-1 y ampliación excepcional de jornada (08:30-16:30) para 3º (2º cuatri)."
@@ -833,7 +833,7 @@ if vista == "🗓️ Explorador de Horarios":
             <div class="badge-row">
                 <span class="pill">GII · Mañana y Tarde + PDF Oficial</span>
                 <span class="pill">GCID · CP-SAT vs SA + PDF Oficial</span>
-                <span class="pill">GIFM · Híbrido CP-SAT → SA + PDF Oficial</span>
+                <span class="pill">GIFM · CP-SAT vs SA Independiente + PDF Oficial</span>
             </div>
         </div>
         """,
@@ -967,9 +967,9 @@ if vista == "🗓️ Explorador de Horarios":
                         r_st = pd.read_csv(p_st, encoding="utf-8-sig").iloc[0]
                         st.info(
                             f"⚖️ **Diferencias CP-SAT vs. SA:** `{movidos}` de `{len(comunes)}` sesiones cambiaron de franja. "
-                            f"En GIFM el enfoque es **híbrido (CP-SAT → SA)**: CP-SAT partió de coste `{int(r_st['Coste_inicial'])}` "
-                            f"y SA validó `{int(r_st['Aceptados'])}`/{int(r_st['Iteraciones'])} vecinos factibles en `{float(r_st['Tiempo_segundos']):.2f} s` "
-                            f"(coste final `{int(r_st['Mejor_coste'])}`)."
+                            f"En GIFM el Recocido Simulado parte de una solución aleatoria independiente (coste `{int(r_st['Coste_inicial'])}`) "
+                            f"y la optimiza hasta coste `{int(r_st['Mejor_coste'])}` en `{float(r_st['Tiempo_segundos']):.2f} s` "
+                            f"(`{int(r_st['Aceptados'])}`/{int(r_st['Iteraciones'])} movimientos aceptados)."
                         )
                 else:
                     st.info(
@@ -1697,9 +1697,9 @@ elif vista == "📊 Resultados y Convergencia":
             {"Prueba": "GCID · Teorías en su aula fija (A2-5)", "Método": "🟠 Recocido Simulado (Propio)", "Puntuacion_Pct": 75.0},
 
             {"Prueba": "GIFM · Teorías en su aula fija (A3-1)", "Método": "🟢 OR-Tools CP-SAT", "Puntuacion_Pct": 100.0},
-            {"Prueba": "GIFM · Teorías en su aula fija (A3-1)", "Método": "🟠 Recocido Simulado (Propio)", "Puntuacion_Pct": 100.0},
+            {"Prueba": "GIFM · Teorías en su aula fija (A3-1)", "Método": "🟠 Recocido Simulado (Propio)", "Puntuacion_Pct": 77.3},
 
-            {"Prueba": "GIFM · Horarios sin viernes última hora", "Método": "🟢 OR-Tools CP-SAT", "Puntuacion_Pct": 87.5},
+            {"Prueba": "GIFM · Horarios sin viernes última hora", "Método": "🟢 OR-Tools CP-SAT", "Puntuacion_Pct": 100.0},
             {"Prueba": "GIFM · Horarios sin viernes última hora", "Método": "🟠 Recocido Simulado (Propio)", "Puntuacion_Pct": 87.5},
         ])
         fig_board = px.bar(
@@ -1733,9 +1733,9 @@ elif vista == "📊 Resultados y Convergencia":
             {"Qué medimos": "GII · Clases totales en viernes (de 364)", "🎲 Al Azar": "—", "🟢 CP-SAT": "52 clases", "🟠 Recocido Simulado": "16 clases (-69 %)", "Ganador": "🏆 Recocido Simulado"},
             {"Qué medimos": "GCID · 0 horas muertas (huecos)", "🎲 Al Azar": "—", "🟢 CP-SAT": "100 % (0 huecos)", "🟠 Recocido Simulado": "100 % (0 huecos)", "Ganador": "Empate"},
             {"Qué medimos": "GCID · Teorías en su aula fija A2-5", "🎲 Al Azar": "—", "🟢 CP-SAT": "92 % (44 / 48)", "🟠 Recocido Simulado": "75 % (36 / 48)", "Ganador": "🏆 CP-SAT"},
-            {"Qué medimos": "GIFM · Teorías en su aula fija A3-1", "🎲 Al Azar": "—", "🟢 CP-SAT": "100 % (75 / 75)", "🟠 Recocido Simulado": "100 % (75 / 75)", "Ganador": "Empate"},
-            {"Qué medimos": "GIFM · Horarios sin viernes a última hora", "🎲 Al Azar": "—", "🟢 CP-SAT": "7 de 8 (88 %)", "🟠 Recocido Simulado": "7 de 8 (88 %)", "Ganador": "Empate"},
-            {"Qué medimos": "Velocidad media en generar el horario", "🎲 Al Azar": "< 1 s (inválido)", "🟢 CP-SAT": "1,4 – 10,8 s", "🟠 Recocido Simulado": "2,2 – 11,1 s (GIFM: 2–30 s)", "Ganador": "🏆 CP-SAT"},
+            {"Qué medimos": "GIFM · Teorías en su aula fija A3-1", "🎲 Al Azar": "—", "🟢 CP-SAT": "100 % (75 / 75)", "🟠 Recocido Simulado": "77 % (58 / 75)", "Ganador": "🏆 CP-SAT"},
+            {"Qué medimos": "GIFM · Horarios sin viernes a última hora", "🎲 Al Azar": "—", "🟢 CP-SAT": "8 de 8 (100 %)", "🟠 Recocido Simulado": "7 de 8 (88 %)", "Ganador": "🏆 CP-SAT"},
+            {"Qué medimos": "Velocidad media en generar el horario", "🎲 Al Azar": "< 1 s (inválido)", "🟢 CP-SAT": "1,4 – 10,8 s (GIFM: < 1,4 s)", "🟠 Recocido Simulado": "2,2 – 11,1 s (GIFM: 3–23 s)", "Ganador": "🏆 CP-SAT"},
         ])
         st.dataframe(df_arch, width="stretch", hide_index=True)
 
@@ -1900,13 +1900,9 @@ elif vista == "📊 Resultados y Convergencia":
     with tab_gifm:
         df_gifm = cargar_estadisticas_gifm()
         if not df_gifm.empty:
-            st.info(
-                "**Resumen rápido de GIFM:** todos los horarios salen **100 % sin choques** y el **100 % de las clases de teoría (75 de 75)** "
-                "se quedan en su aula fija **`A3-1`**. En 7 de los 8 horarios no cae ninguna clase en las últimas horas del viernes; "
-                "solo en **3º C2** (el cuatrimestre más lleno, con 31 clases) queda 1 sola clase."
-            )
             df_gifm_sa = df_resueltos[(df_resueltos["Titulacion"] == "GIFM") & (df_resueltos["Metodo"] == "Recocido Simulado")].copy()
             filas_gifm_facil = []
+            tot_a31, tot_teos, tot_sin_v = 0, 0, 0
             for _, r_st in df_gifm.iterrows():
                 c_num, q_num = int(r_st["Curso"]), int(r_st["Cuatrimestre"])
                 sub = df_gifm_sa[(df_gifm_sa["Curso"] == c_num) & (df_gifm_sa["Cuatrimestre"] == q_num)]
@@ -1914,26 +1910,41 @@ elif vista == "📊 Resultados y Convergencia":
                 teos = sub[sub["Modalidad"].astype(str).str.lower().str.contains("teor")]
                 en_a31 = int((teos["Aula"].astype(str).str.strip() == "A3-1").sum())
                 n_teos = len(teos)
+                tot_a31 += en_a31
+                tot_teos += n_teos
                 hpd = 8 if (c_num == 3 and q_num == 2) else 6
-                v_ult = sum(1 for _, rr in sub.iterrows() if (int(rr["Slot"]) // hpd) == 4 and (int(rr["Slot"]) % hpd + int(rr["DuracionHoras"])) > (hpd - 2))
+                lim_viernes = 4 * hpd + (hpd - 2)
+                v_ult = int((sub["Slot"].astype(int) >= lim_viernes).sum())
+                if v_ult == 0:
+                    tot_sin_v += 1
                 ok_pct = 100.0 * (n_clases - v_ult) / max(1, n_clases)
+                c_ini = int(r_st["Coste_inicial"])
+                c_fin = int(r_st["Mejor_coste"])
                 filas_gifm_facil.append({
                     "Curso": f"{c_num}º GIFM – C{q_num}" + (" (hasta 16:30)" if (c_num == 3 and q_num == 2) else ""),
                     "Curso_Num": c_num,
                     "Clases": n_clases,
                     "¿Sin choques?": "✅ Sí (0)" if bool(r_st["Horario_valido"]) else "❌ No",
-                    "Teorías en aula A3-1": f"{en_a31} / {n_teos} (100 %)" if n_teos else "—",
+                    "Teorías SA en A3-1": f"{en_a31} / {n_teos} ({100 * en_a31 / max(1, n_teos):.0f} %)" if n_teos else "—",
                     "Viernes última hora": f"{v_ult} clases" if v_ult != 1 else "1 clase",
                     "Clases sin viernes última hora (%)": round(ok_pct, 1),
+                    "Coste SA (Ini → Fin)": f"{c_ini} → {c_fin}",
                     "Tiempo SA (s)": round(float(r_st["Tiempo_segundos"]), 1),
-                    "Resultado": "🟢 Perfecto (0 pts)" if float(r_st["Mejor_coste"]) == 0 else f"🟡 Casi perfecto ({int(r_st['Mejor_coste'])} pts)",
+                    "Resultado": "🟢 Perfecto (0 pts)" if c_fin == 0 else ("🟢 Muy bueno (≤ 4 pts)" if c_fin <= 4 else f"🟡 Mejora a {c_fin} pts"),
                 })
             df_gf = pd.DataFrame(filas_gifm_facil)
 
+            pct_a31 = 100.0 * tot_a31 / max(1, tot_teos)
+            st.info(
+                f"**Resumen rápido de GIFM:** **OR-Tools CP-SAT** logra `0` pts en los **8/8 horarios** (`75/75` teorías en `A3-1` y `0` clases al final del viernes). "
+                f"El **Recocido Simulado independiente** parte de un horario aleatorio válido (`8–42` pts) y mejora en los 8 casos hasta **{tot_a31}/{tot_teos} ({pct_a31:.0f} %) teorías en `A3-1`** "
+                f"y **{tot_sin_v}/8 horarios sin ninguna clase al final del viernes** (solo 1 clase en 3º C2), con `0` choques."
+            )
+
             k1, k2, k3, k4 = st.columns(4)
-            k1.metric("Horarios sin choques", "8 / 8 (100 %)", "Todos válidos", delta_color="normal", delta_arrow="off")
-            k2.metric("Teorías en aula A3-1", "75 / 75 (100 %)", "Todas en su aula fija", delta_color="normal", delta_arrow="off")
-            k3.metric("Horarios perfectos (0 pts)", "7 de 8 (88 %)", "Solo 1 clase en 3º C2", delta_color="normal", delta_arrow="off")
+            k1.metric("Horarios sin choques", "8 / 8 (100 %)", "CP-SAT y SA válidos", delta_color="normal", delta_arrow="off")
+            k2.metric("Teorías SA en A3-1", f"{tot_a31} / {tot_teos} ({pct_a31:.0f} %)", "CP-SAT: 75 / 75 (100 %)", delta_color="normal", delta_arrow="off")
+            k3.metric("Coste medio SA", f"{df_gifm['Coste_inicial'].mean():.0f} → {df_gifm['Mejor_coste'].mean():.1f}", "Media 8 horarios (CP-SAT: 0)", delta_color="normal", delta_arrow="off")
             k4.metric("Tiempo medio SA", f"{df_gifm['Tiempo_segundos'].mean():.1f} s", f"Máx: {df_gifm['Tiempo_segundos'].max():.1f} s (3º C2)", delta_color="off", delta_arrow="off")
 
             c1, c2 = st.columns(2)
@@ -1944,7 +1955,7 @@ elif vista == "📊 Resultados y Convergencia":
                     y="Clases sin viernes última hora (%)",
                     text=df_gf["Clases sin viernes última hora (%)"].map(lambda v: f"{v:.0f} %"),
                     range_y=[0, 112],
-                    title="GIFM — % de Clases Fuera de Viernes Última Hora (100 % = ideal)",
+                    title="GIFM (SA) — % de Clases Fuera de Viernes Última Hora (100 % = ideal)",
                     color_discrete_sequence=["#16A34A"],
                 )
                 fig_ga.update_layout(height=370, yaxis_title="Cumplimiento (%)")
@@ -1956,7 +1967,7 @@ elif vista == "📊 Resultados y Convergencia":
                     x="Curso",
                     y="Tiempo SA (s)",
                     text="Tiempo SA (s)",
-                    title="GIFM — Tiempo de Comprobación del Recocido Simulado (segundos)",
+                    title="GIFM — Tiempo del Recocido Simulado Independiente (segundos)",
                     color="Curso_Num",
                     color_continuous_scale="Blues",
                 )
@@ -1964,7 +1975,7 @@ elif vista == "📊 Resultados y Convergencia":
                 st.plotly_chart(fig_gt, width="stretch")
 
             st.dataframe(
-                df_gf[["Curso", "Clases", "¿Sin choques?", "Teorías en aula A3-1", "Viernes última hora", "Tiempo SA (s)", "Resultado"]],
+                df_gf[["Curso", "Clases", "¿Sin choques?", "Teorías SA en A3-1", "Viernes última hora", "Coste SA (Ini → Fin)", "Tiempo SA (s)", "Resultado"]],
                 width="stretch",
                 hide_index=True,
             )
