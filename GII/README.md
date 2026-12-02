@@ -4,7 +4,7 @@ Este repositorio contiene la solución completa, rigurosa y reproducible para la
 
 ---
 
-## 📋 Descripción del Proyecto
+## Descripción del Proyecto
 
 El proyecto aborda la planificación y optimización del calendario docente del **Grado en Ingeniería Informática (GII)** utilizando los datos reales de la Escuela:
 * **4 Cursos completos** (1º, 2º, 3º y 4º de GII) en ambos semestres (1º y 2º).
@@ -19,7 +19,7 @@ El proyecto aborda la planificación y optimización del calendario docente del 
 
 ---
 
-## 📁 Estructura del Repositorio
+## Estructura del Repositorio
 
 ```text
 GII/
@@ -50,7 +50,7 @@ GII/
 
 ---
 
-## 🚀 Instalación y Requisitos
+## Instalación y Requisitos
 
 Se requiere Python 3.10 o superior. Para instalar las dependencias necesarias desde la raíz del repositorio:
 
@@ -60,7 +60,7 @@ pip install -r requirements.txt
 
 ---
 
-## 🛠️ Guía de Ejecución
+## Guía de Ejecución
 
 Todos los scripts calculan sus rutas dinámicamente respecto a `GII/`, por lo que pueden ejecutarse tanto desde la raíz del repositorio como desde dentro de `GII/`.
 
@@ -85,7 +85,7 @@ Este comando regenera automáticamente los ficheros en `GII/memoria/` (`benchmar
 
 ---
 
-## 📊 Resumen de Resultados Experimentales
+## Resumen de Resultados Experimentales
 
 | Instancia | Método | Tiempo Medio | Coste Huecos | Violaciones Duras | Factibilidad |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -101,13 +101,12 @@ Este comando regenera automáticamente los ficheros en `GII/memoria/` (`benchmar
 
 ---
 
-## 📖 Memoria del Proyecto
+## Memoria del Proyecto
 
-La memoria académica completa, que detalla el marco teórico, estado del arte, formulación matemática formal, pseudocódigo, análisis experimental, discusión crítica y declaración del uso de IA, se encuentra en:
-👉 [`memoria/MEMORIA.md`](memoria/MEMORIA.md)
+La memoria académica completa, que detalla el marco teórico, estado del arte, formulación matemática formal, pseudocódigo, análisis experimental, discusión crítica y declaración del uso de IA, se encuentra en [`memoria/MEMORIA.md`](memoria/MEMORIA.md).
 
 ---
 
-## 👤 Autor
+## Autor
 
 * **Yone** — Grado en Ciencia e Ingeniería de Datos (GCID), Escuela de Ingeniería Informática, ULPGC.

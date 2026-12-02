@@ -201,7 +201,7 @@ Durante el desarrollo por ramas en Git (`main`, `GCID`, `GII`, `GIFM` e `integra
 ### 9.0. Marcador General (Comparativa rápida)
 Para entender los resultados de un vistazo, la siguiente tabla resume cómo rinde cada método en los criterios que más importan a alumnos y profesores (cumplir reglas, evitar huecos, evitar viernes a última hora, usar el aula habitual y tardar poco):
 
-| Qué medimos | 🎲 Al Azar *(Referencia)* | 🟢 OR-Tools CP-SAT | 🟠 Recocido Simulado *(Propio)* | Mejor |
+| Qué medimos | Al Azar *(Referencia)* | OR-Tools CP-SAT | Recocido Simulado *(Propio)* | Mejor |
 | :--- | :---: | :---: | :---: | :---: |
 | **Horarios sin ningún choque** *(3 carreras)* | **0 %** *(6–16 choques)* | **100 %** | **100 %** | Empate (`100 %`) |
 | **GII — Calidad en huecos y viernes** *(media 1º–3º)* | Muy malo (`495 pts`) | Bueno (`200 pts`) | **Muy bueno (`40 pts`, -80 %)** | **Recocido Simulado** |
